@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitness Tracker</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3345;
+    --text: #e4e4e7;
+    --text-dim: #9395a5;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --orange: #f59e0b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 20px; font-weight: 600; }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    padding: 4px;
+    border-radius: 8px;
+  }
+  .tab {
+    padding: 8px 20px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .tab.active { background: var(--accent); color: white; }
+  .tab:hover:not(.active) { color: var(--text); }
+  main { max-width: 900px; margin: 0 auto; padding: 24px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 { font-size: 16px; margin-bottom: 16px; font-weight: 600; }
+  .form-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 100px; }
+  .form-group label { font-size: 12px; color: var(--text-dim); font-weight: 500; }
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border 0.15s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red); padding: 6px 12px; font-size: 12px; }
+  .btn-danger:hover { background: var(--red); color: white; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 12px; font-size: 12px; color: var(--text-dim); font-weight: 500; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; font-size: 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  .volume { color: var(--accent); font-weight: 600; }
+  .protein-val { color: var(--green); font-weight: 600; }
+  .empty-state { text-align: center; padding: 40px; color: var(--text-dim); }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-card .label { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  .stat-card .value { font-size: 24px; font-weight: 700; }
+  .chart-container { position: relative; height: 250px; margin-top: 12px; }
+  canvas { width: 100% !important; height: 100% !important; }
+  .date-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .date-nav button { padding: 8px 12px; }
+  .date-nav span { font-size: 16px; font-weight: 600; min-width: 140px; text-align: center; }
+  .exercise-entry { background: var(--surface2); border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .exercise-entry .info { flex: 1; }
+  .exercise-entry .name { font-weight: 600; font-size: 14px; }
+  .exercise-entry .details { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+  .protein-entry { background: var(--surface2); border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .goal-input { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .goal-input label { font-size: 13px; color: var(--text-dim); white-space: nowrap; }
+  .goal-input input { width: 80px; }
+  .progress-bar { background: var(--surface2); border-radius: 8px; height: 12px; overflow: hidden; margin-bottom: 16px; }
+  .progress-fill { height: 100%; border-radius: 8px; transition: width 0.3s; }
+  .progress-label { font-size: 13px; color: var(--text-dim); margin-bottom: 6px; }
+  .export-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 600px) {
+    .form-row { flex-direction: column; }
+    .form-group { min-width: unset; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Fitness Tracker</h1>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('lifting')">Lifting</button>
+    <button class="tab" onclick="switchTab('protein')">Protein</button>
+    <button class="tab" onclick="switchTab('history')">History</button>
+    <button class="tab" onclick="switchTab('charts')">Charts</button>
+  </div>
+</header>
+
+<main>
+  <!-- LIFTING TAB -->
+  <div id="lifting" class="section active">
+    <div class="date-nav">
+      <button class="btn-secondary" onclick="changeDate(-1)">&larr;</button>
+      <span id="lift-date-label"></span>
+      <button class="btn-secondary" onclick="changeDate(1)">&rarr;</button>
+    </div>
+
+    <div class="card">
+      <h2>Log Exercise</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Exercise</label>
+          <input type="text" id="exercise-name" placeholder="e.g. Bench Press" list="exercise-suggestions">
+          <datalist id="exercise-suggestions"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Sets</label>
+          <input type="number" id="exercise-sets" min="1" value="3">
+        </div>
+        <div class="form-group">
+          <label>Reps</label>
+          <input type="number" id="exercise-reps" min="1" value="10">
+        </div>
+        <div class="form-group">
+          <label>Weight (lbs)</label>
+          <input type="number" id="exercise-weight" min="0" step="2.5" value="">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addExercise()">Add Exercise</button>
+    </div>
+
+    <div class="card">
+      <h2>Today's Exercises</h2>
+      <div id="today-exercises"></div>
+    </div>
+
+    <div class="card">
+      <div class="stat-grid" id="today-lift-stats"></div>
+    </div>
+  </div>
+
+  <!-- PROTEIN TAB -->
+  <div id="protein" class="section">
+    <div class="date-nav">
+      <button class="btn-secondary" onclick="changeDate(-1)">&larr;</button>
+      <span id="prot-date-label"></span>
+      <button class="btn-secondary" onclick="changeDate(1)">&rarr;</button>
+    </div>
+
+    <div class="card">
+      <div class="goal-input">
+        <label>Daily Goal (g):</label>
+        <input type="number" id="protein-goal" min="0" value="150" onchange="saveProteinGoal()">
+      </div>
+      <div class="progress-label" id="protein-progress-label">0 / 150g</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="protein-progress" style="width:0%; background: var(--green);"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Log Protein</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Source</label>
+          <input type="text" id="protein-source" placeholder="e.g. Chicken breast">
+        </div>
+        <div class="form-group">
+          <label>Protein (g)</label>
+          <input type="number" id="protein-amount" min="0" value="">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addProtein()">Add Protein</button>
+    </div>
+
+    <div class="card">
+      <h2>Today's Protein</h2>
+      <div id="today-protein"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="history" class="section">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0;">Workout History</h2>
+        <div class="export-btns">
+          <button class="btn-secondary" onclick="exportCSV()">Export CSV</button>
+          <button class="btn-danger" onclick="clearAllData()">Clear All Data</button>
+        </div>
+      </div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- CHARTS TAB -->
+  <div id="charts" class="section">
+    <div class="card">
+      <h2>Total Volume Over Time</h2>
+      <div class="chart-container">
+        <canvas id="volume-chart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Daily Protein Over Time</h2>
+      <div class="chart-container">
+        <canvas id="protein-chart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Volume by Exercise (Last 30 Days)</h2>
+      <div class="chart-container">
+        <canvas id="exercise-chart"></canvas>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── State ──
+let currentDate = new Date();
+let data = JSON.parse(localStorage.getItem('fitnessData') || '{}');
+if (!data.exercises) data.exercises = {};
+if (!data.protein) data.protein = {};
+if (!data.proteinGoal) data.proteinGoal = 150;
+
+function save() { localStorage.setItem('fitnessData', JSON.stringify(data)); }
+function dateKey(d) { return d.toISOString().split('T')[0]; }
+function formatDate(d) {
+  const today = dateKey(new Date());
+  const key = dateKey(d);
+  if (key === today) return 'Today';
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  if (key === dateKey(yesterday)) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+// ── Tab Switching ──
+function switchTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  document.querySelector(`.tab[onclick="switchTab('${name}')"]`).classList.add('active');
+  if (name === 'history') renderHistory();
+  if (name === 'charts') renderCharts();
+  renderDate();
+}
+
+// ── Date Navigation ──
+function changeDate(delta) {
+  currentDate.setDate(currentDate.getDate() + delta);
+  renderDate();
+  renderTodayExercises();
+  renderTodayProtein();
+}
+
+function renderDate() {
+  const label = formatDate(currentDate);
+  const el1 = document.getElementById('lift-date-label');
+  const el2 = document.getElementById('prot-date-label');
+  if (el1) el1.textContent = label;
+  if (el2) el2.textContent = label;
+}
+
+// ── Exercise Autocomplete ──
+function updateSuggestions() {
+  const names = new Set();
+  Object.values(data.exercises).forEach(day => day.forEach(e => names.add(e.name)));
+  const dl = document.getElementById('exercise-suggestions');
+  dl.innerHTML = '';
+  names.forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+}
+
+// ── Add Exercise ──
+function addExercise() {
+  const name = document.getElementById('exercise-name').value.trim();
+  const sets = parseInt(document.getElementById('exercise-sets').value) || 0;
+  const reps = parseInt(document.getElementById('exercise-reps').value) || 0;
+  const weight = parseFloat(document.getElementById('exercise-weight').value) || 0;
+  if (!name) return;
+  const key = dateKey(currentDate);
+  if (!data.exercises[key]) data.exercises[key] = [];
+  const volume = sets * reps * weight;
+  data.exercises[key].push({ name, sets, reps, weight, volume, id: Date.now() });
+  save();
+  document.getElementById('exercise-name').value = '';
+  document.getElementById('exercise-weight').value = '';
+  renderTodayExercises();
+  updateSuggestions();
+}
+
+function deleteExercise(id) {
+  const key = dateKey(currentDate);
+  data.exercises[key] = (data.exercises[key] || []).filter(e => e.id !== id);
+  if (data.exercises[key].length === 0) delete data.exercises[key];
+  save();
+  renderTodayExercises();
+}
+
+function renderTodayExercises() {
+  const key = dateKey(currentDate);
+  const entries = data.exercises[key] || [];
+  const container = document.getElementById('today-exercises');
+  if (entries.length === 0) {
+    container.innerHTML = '<div class="empty-state">No exercises logged</div>';
+  } else {
+    container.innerHTML = entries.map(e => `
+      <div class="exercise-entry">
+        <div class="info">
+          <div class="name">${esc(e.name)}</div>
+          <div class="details">${e.sets} sets &times; ${e.reps} reps @ ${e.weight} lbs &mdash; <span class="volume">${e.volume.toLocaleString()} lbs vol</span></div>
+        </div>
+        <button class="btn-danger" onclick="deleteExercise(${e.id})">Remove</button>
+      </div>
+    `).join('');
+  }
+  // Stats
+  const totalVol = entries.reduce((s, e) => s + e.volume, 0);
+  const totalSets = entries.reduce((s, e) => s + e.sets, 0);
+  const uniqueExercises = new Set(entries.map(e => e.name)).size;
+  document.getElementById('today-lift-stats').innerHTML = `
+    <div class="stat-card"><div class="label">Total Volume</div><div class="value volume">${totalVol.toLocaleString()}</div></div>
+    <div class="stat-card"><div class="label">Total Sets</div><div class="value">${totalSets}</div></div>
+    <div class="stat-card"><div class="label">Exercises</div><div class="value">${uniqueExercises}</div></div>
+  `;
+}
+
+// ── Protein ──
+function saveProteinGoal() {
+  data.proteinGoal = parseInt(document.getElementById('protein-goal').value) || 150;
+  save();
+  renderTodayProtein();
+}
+
+function addProtein() {
+  const source = document.getElementById('protein-source').value.trim();
+  const amount = parseFloat(document.getElementById('protein-amount').value) || 0;
+  if (!source || amount <= 0) return;
+  const key = dateKey(currentDate);
+  if (!data.protein[key]) data.protein[key] = [];
+  data.protein[key].push({ source, amount, id: Date.now() });
+  save();
+  document.getElementById('protein-source').value = '';
+  document.getElementById('protein-amount').value = '';
+  renderTodayProtein();
+}
+
+function deleteProtein(id) {
+  const key = dateKey(currentDate);
+  data.protein[key] = (data.protein[key] || []).filter(e => e.id !== id);
+  if (data.protein[key].length === 0) delete data.protein[key];
+  save();
+  renderTodayProtein();
+}
+
+function renderTodayProtein() {
+  const key = dateKey(currentDate);
+  const entries = data.protein[key] || [];
+  const container = document.getElementById('today-protein');
+  const total = entries.reduce((s, e) => s + e.amount, 0);
+  const goal = data.proteinGoal;
+  const pct = Math.min(100, (total / goal) * 100);
+
+  document.getElementById('protein-goal').value = goal;
+  document.getElementById('protein-progress-label').textContent = `${Math.round(total)}g / ${goal}g`;
+  const bar = document.getElementById('protein-progress');
+  bar.style.width = pct + '%';
+  bar.style.background = pct >= 100 ? 'var(--green)' : pct >= 60 ? 'var(--orange)' : 'var(--red)';
+
+  if (entries.length === 0) {
+    container.innerHTML = '<div class="empty-state">No protein logged</div>';
+  } else {
+    container.innerHTML = entries.map(e => `
+      <div class="protein-entry">
+        <div>
+          <span style="font-weight:600">${esc(e.source)}</span>
+          <span class="protein-val" style="margin-left:8px">${e.amount}g</span>
+        </div>
+        <button class="btn-danger" onclick="deleteProtein(${e.id})">Remove</button>
+      </div>
+    `).join('');
+  }
+}
+
+// ── History ──
+function renderHistory() {
+  const container = document.getElementById('history-list');
+  const allDates = new Set([...Object.keys(data.exercises), ...Object.keys(data.protein)]);
+  const sorted = [...allDates].sort().reverse();
+  if (sorted.length === 0) {
+    container.innerHTML = '<div class="empty-state">No data yet</div>';
+    return;
+  }
+  container.innerHTML = sorted.map(date => {
+    const exs = data.exercises[date] || [];
+    const prots = data.protein[date] || [];
+    const totalVol = exs.reduce((s, e) => s + e.volume, 0);
+    const totalProt = prots.reduce((s, e) => s + e.amount, 0);
+    const d = new Date(date + 'T12:00:00');
+    const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    return `
+      <div style="margin-bottom:16px;">
+        <div style="font-weight:600; margin-bottom:6px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px;">
+          <span>${label}</span>
+          <span>
+            ${totalVol > 0 ? `<span class="volume">${totalVol.toLocaleString()} lbs vol</span>` : ''}
+            ${totalProt > 0 ? `<span class="protein-val" style="margin-left:12px">${Math.round(totalProt)}g protein</span>` : ''}
+          </span>
+        </div>
+        ${exs.length > 0 ? exs.map(e => `<div style="font-size:13px;color:var(--text-dim);padding:2px 0;">${esc(e.name)}: ${e.sets}x${e.reps} @ ${e.weight}lbs</div>`).join('') : ''}
+        ${prots.length > 0 ? prots.map(p => `<div style="font-size:13px;color:var(--text-dim);padding:2px 0;">${esc(p.source)}: ${p.amount}g</div>`).join('') : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Charts ──
+function renderCharts() {
+  drawLineChart('volume-chart', data.exercises, entries => entries.reduce((s, e) => s + e.volume, 0), 'Total Volume (lbs)', '#6366f1');
+  drawLineChart('protein-chart', data.protein, entries => entries.reduce((s, e) => s + e.amount, 0), 'Protein (g)', '#22c55e');
+  drawExerciseBreakdown();
+}
+
+function drawLineChart(canvasId, source, valueFn, label, color) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * 2;
+  canvas.height = rect.height * 2;
+  ctx.scale(2, 2);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const dates = Object.keys(source).sort();
+  if (dates.length === 0) {
+    ctx.fillStyle = '#9395a5';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('No data yet', w / 2, h / 2);
+    return;
+  }
+
+  const values = dates.map(d => valueFn(source[d]));
+  const maxVal = Math.max(...values, 1);
+  const pad = { top: 20, right: 20, bottom: 40, left: 60 };
+  const cw = w - pad.left - pad.right;
+  const ch = h - pad.top - pad.bottom;
+
+  // Grid lines
+  ctx.strokeStyle = '#2e3345';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (ch / 4) * i;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
+    ctx.fillStyle = '#9395a5';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxVal - (maxVal / 4) * i), pad.left - 8, y + 4);
+  }
+
+  // X labels
+  ctx.fillStyle = '#9395a5';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  const step = Math.max(1, Math.floor(dates.length / 8));
+  dates.forEach((d, i) => {
+    if (i % step === 0 || i === dates.length - 1) {
+      const x = pad.left + (i / Math.max(dates.length - 1, 1)) * cw;
+      ctx.fillText(d.slice(5), x, h - pad.bottom + 18);
+    }
+  });
+
+  // Line
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  values.forEach((v, i) => {
+    const x = pad.left + (i / Math.max(dates.length - 1, 1)) * cw;
+    const y = pad.top + ch - (v / maxVal) * ch;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Dots
+  ctx.fillStyle = color;
+  values.forEach((v, i) => {
+    const x = pad.left + (i / Math.max(dates.length - 1, 1)) * cw;
+    const y = pad.top + ch - (v / maxVal) * ch;
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+function drawExerciseBreakdown() {
+  const canvas = document.getElementById('exercise-chart');
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * 2;
+  canvas.height = rect.height * 2;
+  ctx.scale(2, 2);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 30);
+  const exerciseVolumes = {};
+  Object.entries(data.exercises).forEach(([date, entries]) => {
+    if (new Date(date + 'T12:00:00') >= cutoff) {
+      entries.forEach(e => {
+        exerciseVolumes[e.name] = (exerciseVolumes[e.name] || 0) + e.volume;
+      });
+    }
+  });
+
+  const sorted = Object.entries(exerciseVolumes).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  if (sorted.length === 0) {
+    ctx.fillStyle = '#9395a5';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('No data in last 30 days', w / 2, h / 2);
+    return;
+  }
+
+  const colors = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6', '#f97316', '#a855f7'];
+  const maxVal = Math.max(...sorted.map(s => s[1]), 1);
+  const pad = { top: 10, right: 20, bottom: 10, left: 120 };
+  const barH = Math.min(24, (h - pad.top - pad.bottom) / sorted.length - 6);
+
+  sorted.forEach(([name, vol], i) => {
+    const y = pad.top + i * (barH + 6);
+    const barW = (vol / maxVal) * (w - pad.left - pad.right);
+
+    ctx.fillStyle = '#9395a5';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(name.length > 15 ? name.slice(0, 15) + '...' : name, pad.left - 8, y + barH / 2 + 4);
+
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.beginPath();
+    ctx.roundRect(pad.left, y, barW, barH, 4);
+    ctx.fill();
+
+    ctx.fillStyle = '#e4e4e7';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(vol.toLocaleString(), pad.left + barW + 6, y + barH / 2 + 4);
+  });
+}
+
+// ── Export ──
+function exportCSV() {
+  let csv = 'Date,Type,Name,Sets,Reps,Weight,Volume,Protein(g)\n';
+  const allDates = new Set([...Object.keys(data.exercises), ...Object.keys(data.protein)]);
+  [...allDates].sort().forEach(date => {
+    (data.exercises[date] || []).forEach(e => {
+      csv += `${date},Exercise,"${e.name}",${e.sets},${e.reps},${e.weight},${e.volume},\n`;
+    });
+    (data.protein[date] || []).forEach(p => {
+      csv += `${date},Protein,"${p.source}",,,,,${p.amount}\n`;
+    });
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'fitness-data.csv';
+  a.click();
+}
+
+function clearAllData() {
+  if (confirm('Are you sure you want to delete ALL data? This cannot be undone.')) {
+    data = { exercises: {}, protein: {}, proteinGoal: data.proteinGoal };
+    save();
+    renderTodayExercises();
+    renderTodayProtein();
+    renderHistory();
+  }
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ── Init ──
+renderDate();
+renderTodayExercises();
+renderTodayProtein();
+updateSuggestions();
+</script>
+</body>
+</html>
